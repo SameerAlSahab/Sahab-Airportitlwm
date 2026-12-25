@@ -1,0 +1,57 @@
+
+name: CD
+
+on:
+  push:
+    branches: master
+
+env:
+  BUILD_OUTPUT: 'build/Build/Products/Debug'
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+
+      - name: Manage Version
+        run: |
+          GIT_SHA="$(git rev-parse --short HEAD)"
+          eval $(grep -m 1 "MODULE_VERSION =" itlwm.xcodeproj/project.pbxproj | tr -d ';' | tr -d '\t' | tr -d " ")
+          echo "SHORT_SHA=$GIT_SHA" >> $GITHUB_ENV
+          echo "ITLWM_VER=$MODULE_VERSION" >> $GITHUB_ENV
+
+      - name: Install MacKernelSDK
+        run: |
+          git clone --depth=1 https://github.com/acidanthera/MacKernelSDK.git
+
+      - name: Build itlwm
+        run: |
+          set -o pipefail
+          xcodebuild -scheme itlwm -configuration Debug -derivedDataPath build GIT_COMMIT=_${SHORT_SHA} | xcpretty
+
+      - name: Build AirportItlwm
+        run: |
+          set -o pipefail
+          xcodebuild -scheme "AirportItlwm (all)" -configuration Debug -derivedDataPath build GIT_COMMIT=_${SHORT_SHA} | xcpretty
+
+      - name: Pack Artifacts
+        run: |
+          cd "$BUILD_OUTPUT"
+
+          zip -r "itlwm-v${ITLWM_VER}-DEBUG-alpha-${SHORT_SHA}.zip" itlwm.kext
+
+          while read -r tgt; do
+            zip -r "AirportItlwm-${tgt// /_}-v${ITLWM_VER}-DEBUG-alpha-${SHORT_SHA}.zip" "$tgt"
+          done < <(find . -mindepth 1 -maxdepth 1 -type d -not -name "*.kext" | cut -c 3-)
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: itlwm-${{ env.ITLWM_VER }}-${{ env.SHORT_SHA }}
+          path: ${{ env.BUILD_OUTPUT }}/*.zip
+          if-no-files-found: error
+          retention-days: 30

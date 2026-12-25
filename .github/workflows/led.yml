@@ -1,0 +1,20 @@
+name: LED build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MacKernelSDK
+        run: git clone --depth=1 https://github.com/acidanthera/MacKernelSDK.git
+      - name: Build AirportItlwm
+        run: xcodebuild -scheme "AirportItlwm (all)" -configuration Debug -derivedDataPath build
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: AirportItlwm
+          path: build/Build/Products/Debug
