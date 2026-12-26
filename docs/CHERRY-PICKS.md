@@ -43,3 +43,14 @@ Each commit message records its upstream hash. Upstream docs, tests and unused d
 - e3dea348 sleep/wake power-state handlers (ported by hand to all three controllers)
 
 Left out: features that need the Sequoia/Tahoe stack (WPA3, AirDrop, hotspot, SoftAP, 6 GHz) and fixes for other card families.
+
+# v4: Sequoia and Tahoe
+
+Merged Ersiter/Eric-AirportItlwm up to d695c971 (before the Wi-Fi 7 work), without `iwn`, `iwx` or their firmware. Then added:
+
+- bbe368ec rate-control locking
+- 1525049a WCL link authorization before RUN
+- 0ec45d4c accept Fast Lane requests so the join does not fail
+- 5acaf363 refresh WCL channels after adapter restart
+
+Not included: da8e3b87 (Sequoia scan path) and 292d216c (join target channel), which depend on later refactors.

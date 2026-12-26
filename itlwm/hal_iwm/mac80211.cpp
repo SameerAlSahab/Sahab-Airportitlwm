@@ -1720,6 +1720,10 @@ iwm_tx(struct iwm_softc *sc, mbuf_t m, struct ieee80211_node *ni, int ac)
     wh = mtod(m, struct ieee80211_frame *);
     type = wh->i_fc[0] & IEEE80211_FC0_TYPE_MASK;
     subtype = wh->i_fc[0] & IEEE80211_FC0_SUBTYPE_MASK;
+#ifdef AIRPORT_WCL
+    const int trafficAC = ieee80211_has_qos(wh) ?
+        ieee80211_wcl_ac(ieee80211_get_qos(wh) & IEEE80211_QOS_TID) : EDCA_AC_BE;
+#endif
     
     if (type == IEEE80211_FC0_TYPE_CTL)
         hdrlen = sizeof(struct ieee80211_frame_min);
@@ -1764,7 +1768,19 @@ iwm_tx(struct iwm_softc *sc, mbuf_t m, struct ieee80211_node *ni, int ac)
         }
     }
     
+#ifdef AIRPORT_VTD
+    if (dmaDetaching || qid < 0 || qid >= nitems(sc->txq)) {
+        mbuf_freem(m);
+        return ENXIO;
+    }
+#endif
     ring = &sc->txq[qid];
+#ifdef AIRPORT_VTD
+    if (!ring->desc || ring->data[ring->cur].m || ring->queued >= IWM_TX_RING_COUNT - 1) {
+        mbuf_freem(m);
+        return ENOBUFS;
+    }
+#endif
     desc = &ring->desc[ring->cur];
     memset(desc, 0, sizeof(*desc));
     data = &ring->data[ring->cur];
@@ -1911,7 +1927,7 @@ iwm_tx(struct iwm_softc *sc, mbuf_t m, struct ieee80211_node *ni, int ac)
     
     tx->tx_flags |= htole32(flags);
     
-    nsegs = data->map->cursor->getPhysicalSegmentsWithCoalesce(m, &segs[0], IWM_NUM_OF_TBS - 2);
+    nsegs = bus_dmamap_packet(data->map, m, &segs[0], IWM_NUM_OF_TBS - 2, false);
     //    XYLog("map frame dm_nsegs=%d\n", data->map->dm_nsegs);
     if (nsegs == 0) {
         XYLog("%s: can't map mbuf (error %d)\n", DEVNAME(sc), data->map->dm_nsegs);
@@ -1977,6 +1993,10 @@ iwm_tx(struct iwm_softc *sc, mbuf_t m, struct ieee80211_node *ni, int ac)
     if (ic->ic_if.if_flags & IFF_UP)
         sc->sc_tx_timer[ring->qid] = 15;
     
+#ifdef AIRPORT_WCL
+    if (type == IEEE80211_FC0_TYPE_DATA && !(subtype & IEEE80211_FC0_SUBTYPE_NODATA))
+        ++ic->ic_wcl_tx_packets[trafficAC];
+#endif
     return 0;
 }
 
@@ -3568,6 +3588,10 @@ iwm_init(struct _ifnet *ifp)
     KASSERT(sc->task_refs.refs == 0, "sc->task_refs.refs == 0");
     //        refcnt_init(&sc->task_refs);
     
+#ifdef AIRPORT_WCL
+    if (ic->ic_event_handler)
+        ic->ic_event_handler(ic, IEEE80211_EVT_DRIVER_RESET_BEGIN, NULL);
+#endif
     err = iwm_init_hw(sc);
     if (err) {
         if (generation == sc->sc_generation)
@@ -3607,6 +3631,13 @@ iwm_init(struct _ifnet *ifp)
             return err;
         }
     } while (ic->ic_state != IEEE80211_S_SCAN);
+#ifdef AIRPORT_WCL
+    if (ic->ic_event_handler) {
+        ic->ic_event_handler(ic, IEEE80211_EVT_DRIVER_READY, NULL);
+        // WCL needs the channel table again after each interface reset.
+        ic->ic_event_handler(ic, IEEE80211_EVT_COUNTRY_CODE_UPDATE, NULL);
+    }
+#endif
     
     return 0;
 }
@@ -3699,7 +3730,11 @@ iwm_start(struct _ifnet *ifp)
 //        if (that->outputThreadSignal) {
 //            semaphore_signal(that->outputThreadSignal);
 //        }
+#ifdef AIRPORT_WCL
+    that->getMainCommandGate()->runAction(_iwm_start_task, &that->com.sc_ic.ic_ac.ac_if);
+#else
     that->getMainCommandGate()->attemptAction(_iwm_start_task, &that->com.sc_ic.ic_ac.ac_if);
+#endif
 //    _iwm_start_task(that, &that->com.sc_ic.ic_ac.ac_if, NULL, NULL, NULL);
 }
 
@@ -3736,6 +3771,16 @@ iwm_stop(struct _ifnet *ifp)
         sc->sc_cmd_resp_len[i] = 0;
     }
     ifp->if_flags &= ~IFF_RUNNING;
+#ifdef AIRPORT_WCL
+    // Firmware scan was cancelled by stop_device; no completion will clear these.
+    // Clear software busy state before advertising the stop or starting a new scan.
+    ic->ic_flags &= ~(IEEE80211_F_BGSCAN | IEEE80211_F_ASCAN);
+    ic->ic_wcl_scan_requested = false;
+    ic->ic_wcl_scan_active = false;
+    ic->ic_wcl_scan_ssid_length = 0;
+    if (ic->ic_event_handler)
+        ic->ic_event_handler(ic, IEEE80211_EVT_DRIVER_STOPPED, NULL);
+#endif
     ifq_flush(&ifp->if_snd);
     ifq_clr_oactive(&ifp->if_snd);
     
@@ -5023,8 +5068,27 @@ iwm_init_task(void *arg1)
     else
         sc->sc_flags &= ~IWM_FLAG_HW_ERR;
     
-    if (!fatal && (ifp->if_flags & (IFF_UP | IFF_RUNNING)) == IFF_UP)
+    if (!fatal && (ifp->if_flags & (IFF_UP | IFF_RUNNING)) == IFF_UP) {
+#ifdef AIRPORT_WCL
+        int error = that->iwm_init(ifp);
+        // One bounded retry for the observed cold-boot firmware DMA timeout.
+        // Respect a concurrent power-off/RF kill instead of bringing it back up.
+        if ((error == ETIMEDOUT || error == EWOULDBLOCK) && (ifp->if_flags & IFF_UP) &&
+            !(sc->sc_flags & (IWM_FLAG_SHUTDOWN | IWM_FLAG_RFKILL | IWM_FLAG_HW_ERR))) {
+            XYLog("WCL: retrying firmware initialization after timeout\n");
+            error = that->iwm_init(ifp);
+        }
+        if (error && !(ifp->if_flags & IFF_RUNNING)) {
+            sc->sc_ic.ic_wcl_mac_reconfig = false;
+            ifp->if_flags &= ~IFF_UP;
+            XYLog("WCL: initialization failed %d; activation can be retried\n", error);
+            if (sc->sc_ic.ic_event_handler)
+                sc->sc_ic.ic_event_handler(&sc->sc_ic, IEEE80211_EVT_DRIVER_STOPPED, NULL);
+        }
+#else
         that->iwm_init(ifp);
+#endif
+    }
     
     //    rw_exit(&sc->ioctl_rwl);
     splx(s);
@@ -5160,12 +5224,11 @@ iwm_ba_task(void *arg)
             ba->ba_bitmap = 0;
             if (!that->iwm_sta_tx_agg(sc, ni, tid, 0, ssn, 1)) {
                 ieee80211_addba_resp_accept(ic, ni, tid);
-                sc->lq_sta.rs_drv.lq.agg_frame_cnt_limit = LINK_QUAL_AGG_FRAME_LIMIT_DEF;
 
                 XYLog("Tx aggregation enabled on ra = %s tid = %d\n",
                          ether_sprintf(ni->ni_macaddr), tid);
 
-                iwl_mvm_send_lq_cmd(sc, &sc->lq_sta.rs_drv.lq);
+                iwl_mvm_rs_set_agg_limit(sc, LINK_QUAL_AGG_FRAME_LIMIT_DEF);
             } else {
             out:
                 ieee80211_addba_resp_refuse(ic, ni, tid,
