@@ -2,132 +2,21 @@
 
 This tree supports only the Intel Dual Band Wireless-AC 8265 (PCI `8086:24FD`).
 
-1. Remove old `AirportItlwm` / `itlwm` kexts and their `Kernel -> Add` entries.
-2. Copy the builds you need to `EFI/OC/Kexts`, renaming each as in `BundlePath` below.
-3. Add the matching entries to `Kernel -> Add`. OpenCore picks one by `MinKernel` / `MaxKernel`.
+Download the `AirportItlwm-8265` artifact from the **Build** workflow, then replace the kexts of the same name in `EFI/OC/Kexts`. `ExecutablePath` and `PlistPath` do not change.
 
-`itlwm.kext` (with HeliPort) is disabled by default. To use it, enable it and disable the `AirportItlwm` entries.
+| BundlePath | MinKernel | MaxKernel |
+|---|---|---|
+| `AirportItlwm_HighSierra.kext` | 17.0.0 | 17.99.99 |
+| `AirportItlwm_Mojave.kext` | 18.0.0 | 18.99.99 |
+| `AirportItlwm_Catalina.kext` | 19.0.0 | 19.99.99 |
+| `AirportItlwm_BigSur.kext` | 20.0.0 | 20.99.99 |
+| `AirportItlwm_Monterey.kext` | 21.0.0 | 21.99.99 |
+| `AirportItlwm_Ventura.kext` | 22.0.0 | 22.99.99 |
+| `AirportItlwm_Sonoma.kext` | 23.4.0 | 23.99.99 |
+| `AirportItlwm_Sonoma14.0.kext` | 23.0.0 | 23.3.99 |
+| `AirportItlwm_Sequoia.kext` | 24.2.0 | 24.99.99 |
+| `AirportItlwm_Tahoe.kext` | 25.0.0 | 25.99.99 |
 
-Keep any other settings your current setup needs.
-
-```xml
-<dict>
-    <key>Arch</key><string>x86_64</string>
-    <key>BundlePath</key><string>AirportItlwm-HighSierra.kext</string>
-    <key>Comment</key><string></string>
-    <key>Enabled</key><true/>
-    <key>ExecutablePath</key><string>Contents/MacOS/AirportItlwm</string>
-    <key>MaxKernel</key><string>17.99.99</string>
-    <key>MinKernel</key><string>17.0.0</string>
-    <key>PlistPath</key><string>Contents/Info.plist</string>
-</dict>
-<dict>
-    <key>Arch</key><string>x86_64</string>
-    <key>BundlePath</key><string>AirportItlwm-Mojave.kext</string>
-    <key>Comment</key><string></string>
-    <key>Enabled</key><true/>
-    <key>ExecutablePath</key><string>Contents/MacOS/AirportItlwm</string>
-    <key>MaxKernel</key><string>18.99.99</string>
-    <key>MinKernel</key><string>18.0.0</string>
-    <key>PlistPath</key><string>Contents/Info.plist</string>
-</dict>
-<dict>
-    <key>Arch</key><string>x86_64</string>
-    <key>BundlePath</key><string>AirportItlwm-Catalina.kext</string>
-    <key>Comment</key><string></string>
-    <key>Enabled</key><true/>
-    <key>ExecutablePath</key><string>Contents/MacOS/AirportItlwm</string>
-    <key>MaxKernel</key><string>19.99.99</string>
-    <key>MinKernel</key><string>19.0.0</string>
-    <key>PlistPath</key><string>Contents/Info.plist</string>
-</dict>
-<dict>
-    <key>Arch</key><string>x86_64</string>
-    <key>BundlePath</key><string>AirportItlwm-BigSur.kext</string>
-    <key>Comment</key><string></string>
-    <key>Enabled</key><true/>
-    <key>ExecutablePath</key><string>Contents/MacOS/AirportItlwm</string>
-    <key>MaxKernel</key><string>20.99.99</string>
-    <key>MinKernel</key><string>20.0.0</string>
-    <key>PlistPath</key><string>Contents/Info.plist</string>
-</dict>
-<dict>
-    <key>Arch</key><string>x86_64</string>
-    <key>BundlePath</key><string>AirportItlwm-Monterey.kext</string>
-    <key>Comment</key><string></string>
-    <key>Enabled</key><true/>
-    <key>ExecutablePath</key><string>Contents/MacOS/AirportItlwm</string>
-    <key>MaxKernel</key><string>21.99.99</string>
-    <key>MinKernel</key><string>21.0.0</string>
-    <key>PlistPath</key><string>Contents/Info.plist</string>
-</dict>
-<dict>
-    <key>Arch</key><string>x86_64</string>
-    <key>BundlePath</key><string>AirportItlwm-Ventura.kext</string>
-    <key>Comment</key><string></string>
-    <key>Enabled</key><true/>
-    <key>ExecutablePath</key><string>Contents/MacOS/AirportItlwm</string>
-    <key>MaxKernel</key><string>22.99.99</string>
-    <key>MinKernel</key><string>22.0.0</string>
-    <key>PlistPath</key><string>Contents/Info.plist</string>
-</dict>
-<dict>
-    <key>Arch</key><string>x86_64</string>
-    <key>BundlePath</key><string>AirportItlwm-Sonoma14.0.kext</string>
-    <key>Comment</key><string></string>
-    <key>Enabled</key><true/>
-    <key>ExecutablePath</key><string>Contents/MacOS/AirportItlwm</string>
-    <key>MaxKernel</key><string>23.3.99</string>
-    <key>MinKernel</key><string>23.0.0</string>
-    <key>PlistPath</key><string>Contents/Info.plist</string>
-</dict>
-<dict>
-    <key>Arch</key><string>x86_64</string>
-    <key>BundlePath</key><string>AirportItlwm-Sonoma14.4.kext</string>
-    <key>Comment</key><string></string>
-    <key>Enabled</key><true/>
-    <key>ExecutablePath</key><string>Contents/MacOS/AirportItlwm</string>
-    <key>MaxKernel</key><string>23.99.99</string>
-    <key>MinKernel</key><string>23.4.0</string>
-    <key>PlistPath</key><string>Contents/Info.plist</string>
-</dict>
-<dict>
-    <key>Arch</key><string>x86_64</string>
-    <key>BundlePath</key><string>itlwm.kext</string>
-    <key>Comment</key><string></string>
-    <key>Enabled</key><false/>
-    <key>ExecutablePath</key><string>Contents/MacOS/itlwm</string>
-    <key>MaxKernel</key><string></string>
-    <key>MinKernel</key><string></string>
-    <key>PlistPath</key><string>Contents/Info.plist</string>
-</dict>
-<dict>
-    <key>Arch</key><string>x86_64</string>
-    <key>BundlePath</key><string>AirportItlwm-Sequoia.kext</string>
-    <key>Comment</key><string></string>
-    <key>Enabled</key><true/>
-    <key>ExecutablePath</key><string>Contents/MacOS/AirportItlwm</string>
-    <key>MaxKernel</key><string>24.99.99</string>
-    <key>MinKernel</key><string>24.2.0</string>
-    <key>PlistPath</key><string>Contents/Info.plist</string>
-</dict>
-<dict>
-    <key>Arch</key><string>x86_64</string>
-    <key>BundlePath</key><string>AirportItlwm-Tahoe.kext</string>
-    <key>Comment</key><string></string>
-    <key>Enabled</key><true/>
-    <key>ExecutablePath</key><string>Contents/MacOS/AirportItlwm</string>
-    <key>MaxKernel</key><string>25.99.99</string>
-    <key>MinKernel</key><string>25.0.0</string>
-    <key>PlistPath</key><string>Contents/Info.plist</string>
-</dict>
-```
-
-Status: not compiled or tested.
-
-## Sequoia and Tahoe
-
-- Sequoia needs 15.2 or later. Both use the native Wi-Fi interface, from the `Sequoia and Tahoe` workflow artifacts.
-- If you used the OCLP method before, revert its root patches and remove the extra Wi-Fi kexts and blocks it needed.
-- WPA3-only networks and AirDrop are not supported.
-- Known risk: upstream later changed how Sequoia sends scan requests to `iwm` cards (da8e3b87). That change is not included. If the network list stays empty, report it with the log.
+- `AirportItlwm_Sonoma.kext` is for macOS 14.4 and later. Add the `Sonoma14.0` entry only if you run 14.0 to 14.3.
+- `itlwm.kext` stays disabled unless you use HeliPort, with all `AirportItlwm` entries disabled.
+- WPA3-only networks and AirDrop are not supported on Sequoia or Tahoe.

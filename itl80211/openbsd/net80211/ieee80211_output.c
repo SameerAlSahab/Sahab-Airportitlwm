@@ -1667,7 +1667,7 @@ ieee80211_get_assoc_req(struct ieee80211com *ic, struct ieee80211_node *ni,
         __FUNCTION__, (unsigned int)capinfo, ic->ic_lintval, rs->rs_nrates,
         !!(ic->ic_flags & IEEE80211_F_HTON),
         !!(ic->ic_flags & IEEE80211_F_HTON),
-        !!(ic->ic_flags & IEEE80211_F_VHTON), ni->ni_he_requested, l);
+        !!vht_on, ni->ni_he_requested, l);
 #endif
 
 	return m;

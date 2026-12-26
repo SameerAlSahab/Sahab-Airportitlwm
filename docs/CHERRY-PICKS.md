@@ -44,13 +44,8 @@ Each commit message records its upstream hash. Upstream docs, tests and unused d
 
 Left out: features that need the Sequoia/Tahoe stack (WPA3, AirDrop, hotspot, SoftAP, 6 GHz) and fixes for other card families.
 
-# v4: Sequoia and Tahoe
+# v4: laobamac/itlwm
 
-Merged Ersiter/Eric-AirportItlwm up to d695c971 (before the Wi-Fi 7 work), without `iwn`, `iwx` or their firmware. Then added:
+Merged laobamac/itlwm `main` (83c423e) on top of v3, without `iwn`, `iwx` or their firmware. This brings the Sequoia and Tahoe targets and the fixes that followed them.
 
-- bbe368ec rate-control locking
-- 1525049a WCL link authorization before RUN
-- 0ec45d4c accept Fast Lane requests so the join does not fail
-- 5acaf363 refresh WCL channels after adapter restart
-
-Not included: da8e3b87 (Sequoia scan path) and 292d216c (join target channel), which depend on later refactors.
+From 45ec80f only the scan-cache fix applies. Its 802.1X link-up change is not included; laobamac's link-up behaviour is kept.
